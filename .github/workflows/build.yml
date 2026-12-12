@@ -1,0 +1,89 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Fetch binary assets (icons and face/hand models)
+        shell: pwsh
+        run: |
+          $base = "https://raw.githubusercontent.com/RustamovAkrom/JARVIS/main"
+          $files = @(
+            "config/jarvis.ico",
+            "assets/desktop/app.png",
+            "assets/desktop/interfays_icon.png",
+            "assets/images/banner.png",
+            "models/face/face_detection_yunet_2023mar.onnx",
+            "models/face/face_recognition_sface_2021dec_int8.onnx",
+            "models/hands/handpose_estimation_mediapipe_2023feb.onnx",
+            "models/hands/palm_detection_mediapipe_2023feb.onnx"
+          )
+          foreach ($f in $files) {
+            if (-not (Test-Path $f)) {
+              New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+              Invoke-WebRequest "$base/$f" -OutFile $f
+            }
+          }
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --no-binary=numpy --config-settings=setup-args=-Dcpu-baseline=none "numpy==2.5.5"
+          python -m pip install -r requirements.txt
+          python -m pip install "pyinstaller>=6.22.3,<7" "pyinstaller-hooks-contrib>=2026.8"
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.161
+
+      - name: Build JARVIS Setup.exe
+        run: python tools/build_release.py --output release --repo-url https://github.com/kshyapk66-collab/4LE-JARVIS
+
+      - name: Verify package
+        shell: pwsh
+        run: |
+          if (@(Get-ChildItem release -File -Filter "*Setup.exe").Count -eq 0) {
+            throw "Setup.exe was not produced."
+          }
+          Get-ChildItem release -File | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 4LE-JARVIS-Windows
+          path: release/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])").Trim()
+          $tag = "v$version"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag (Get-ChildItem release -File).FullName --repo $env:GITHUB_REPOSITORY --title "4LE JARVIS $tag" --generate-notes
+          } else {
+            gh release upload $tag (Get-ChildItem release -File).FullName --repo $env:GITHUB_REPOSITORY --clobber
+          }
