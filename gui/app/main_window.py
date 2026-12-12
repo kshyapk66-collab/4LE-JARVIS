@@ -4699,7 +4699,7 @@ class ProvidersOverlay(_HudOverlay):
                         # Never carry a cloud credential into an offline
                         # endpoint when switching catalog entries.
                         values["api_key"] = ""
-                    save_provider_config(pid, values)
+                    save_provider_config(pid, values, environment=self._environment)
                     break
         QTimer.singleShot(0, self._rebuild_body)
 
@@ -4917,7 +4917,7 @@ class ProvidersOverlay(_HudOverlay):
         # the empty box being built, so the answer was always "nothing chosen"
         # and the form under it never appeared.
         cur_pid = self._sidecar
-        cur_eid = self._current_entry("llm", cur_pid) if cur_pid else ""
+        cur_eid = getattr(self, "_sidecar_entry", "") or (self._current_entry("llm", cur_pid) if cur_pid else "")
 
         self._sidecar_combo = self._combo()
         self._sidecar_combo.addItem(
@@ -4995,6 +4995,7 @@ class ProvidersOverlay(_HudOverlay):
         pid, eid = self._sidecar_choice()
         self._remember_edits()
         self._sidecar = pid
+        self._sidecar_entry = eid
         if pid and eid:
             from memory.config_manager import save_provider_config
 
