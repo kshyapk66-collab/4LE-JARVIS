@@ -297,10 +297,36 @@ def _verify_pointer_position(x: int, y: int) -> None:
         )
 
 
+def _wait_for_stable_frame(x: int, y: int, timeout_s: float = 1.2) -> bool:
+    """Pre-click precision guard (screen_process discipline).
+
+    The live visual feed can lag the real screen, so coordinates chosen
+    from it may land on a UI that has already moved. Before a click,
+    sample a small region around the target twice from the REAL screen;
+    if it is still changing (animation/scroll/stream delay), wait until
+    it settles (bounded) so the click lands where intended.
+    """
+    try:
+        region = (max(0, x - 60), max(0, y - 40), 120, 80)
+        deadline = time.monotonic() + timeout_s
+        prev = pyautogui.screenshot(region=region).tobytes()
+        while time.monotonic() < deadline:
+            time.sleep(0.12)
+            cur = pyautogui.screenshot(region=region).tobytes()
+            if cur == prev:
+                return True
+            prev = cur
+        return False
+    except Exception:
+        return True  # never block a click on the guard itself
+
+
+
 def _click(x=None, y=None, button: str = "left", clicks: int = 1) -> str:
     _require_pyautogui()
     if x is not None and y is not None:
         x, y = _prepare_pointer_coordinates(x, y)
+        _wait_for_stable_frame(x, y)
         pyautogui.moveTo(x, y, duration=0)
         _verify_pointer_position(x, y)
         pyautogui.click(button=button, clicks=clicks)
