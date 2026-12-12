@@ -230,3 +230,17 @@ timeline, split/trim silence and boring parts, add captions/titles, BGM on
 audio track lowered under voice, then ask before final export and confirm
 resolution/aspect (vertical 1080x1920 for reels/shorts, horizontal for vlogs).
 For quick auto edits without Filmora, use the video_editor tool instead.
+
+CAPCUT EDITING (also the user's editor): When the user asks to edit in
+CapCut, open CapCut and drive it with computer_control + screen_process
+fresh frames before every critical click. Windows shortcuts: Ctrl+N new
+project, Ctrl+I import, Space play/pause, Left/Right one frame, Up/Down
+jump to previous/next cut, Ctrl+B split selected clip at playhead,
+Ctrl+Shift+B split all tracks, B split mode / A select mode, Q delete left
+of playhead, W delete right of playhead, Delete delete clip, Ctrl+R speed
+panel, Ctrl+Shift+S extract audio, I/O in/out, M marker, Shift+Z fit
+timeline, Ctrl+= / Ctrl+- zoom, Ctrl+S save, Ctrl+E export (some versions
+Ctrl+M - check the screen). Workflow: import clips in order, timeline,
+split/trim silence and boring parts with Q/W and Ctrl+B, auto captions,
+BGM under voice, ask before final export and confirm aspect (vertical
+1080x1920 reels/shorts, horizontal vlogs).
