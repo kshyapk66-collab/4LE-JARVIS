@@ -56,29 +56,74 @@ _AUDIO_CHAIN = (
 
 def _ffmpeg() -> str:
     path = shutil.which("ffmpeg")
-    if not path:
-        raise RuntimeError(
-            "FFmpeg is not installed. Use action='resources_search' with "
-            "query='ffmpeg builds' or install FFmpeg, then retry."
-        )
-    return path
+    if path:
+        return path
+    # Bundled fallback: imageio-ffmpeg ships a static ffmpeg binary inside
+    # the app, so video editing works with nothing installed on the PC.
+    try:
+        import imageio_ffmpeg
+
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+        if exe and Path(exe).exists():
+            return exe
+    except Exception:
+        pass
+    raise RuntimeError(
+        "FFmpeg is not available. Install FFmpeg, then retry."
+    )
 
 
-def _ffprobe() -> str:
-    path = shutil.which("ffprobe")
-    if not path:
-        raise RuntimeError("ffprobe is not installed (it ships with FFmpeg).")
-    return path
+def _ffprobe() -> str | None:
+    return shutil.which("ffprobe")
 
 
 def _run(cmd: list[str]) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
 
 
+def _probe_via_ffmpeg(path: str) -> dict:
+    """Metadata from `ffmpeg -i` when ffprobe is not installed."""
+    result = _run([_ffmpeg(), "-hide_banner", "-i", str(path)])
+    text = result.stderr or ""
+    duration = 0.0
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", text)
+    if m:
+        duration = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    width = height = None
+    fps = 0.0
+    video_codec = audio_codec = None
+    for line in text.splitlines():
+        if "Video:" in line:
+            vm = re.search(r"Video: (\w+)", line)
+            video_codec = vm.group(1) if vm else None
+            dm = re.search(r"(\d{2,5})x(\d{2,5})", line)
+            if dm:
+                width, height = int(dm.group(1)), int(dm.group(2))
+            fm = re.search(r"([\d.]+) fps", line)
+            fps = float(fm.group(1)) if fm else 0.0
+        if "Audio:" in line:
+            am = re.search(r"Audio: (\w+)", line)
+            audio_codec = am.group(1) if am else None
+    if not duration and not width:
+        raise RuntimeError(f"Could not read video info: {text[-300:]}")
+    return {
+        "duration_s": round(duration, 3),
+        "width": width,
+        "height": height,
+        "fps": round(fps, 3),
+        "video_codec": video_codec,
+        "audio_codec": audio_codec,
+        "has_audio": bool(audio_codec),
+    }
+
+
 def probe(path: str) -> dict:
+    ffprobe = _ffprobe()
+    if not ffprobe:
+        return _probe_via_ffmpeg(path)
     result = _run(
         [
-            _ffprobe(), "-v", "quiet", "-print_format", "json",
+            ffprobe, "-v", "quiet", "-print_format", "json",
             "-show_format", "-show_streams", str(path),
         ]
     )
