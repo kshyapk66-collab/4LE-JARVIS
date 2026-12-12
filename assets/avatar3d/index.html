@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>4LE Avatar</title>
+<style>html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
+#avatar{position:absolute;inset:0}</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js/+esm",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+"talkinghead":"https://cdn.jsdelivr.net/gh/met4citizen/TalkingHead@1.7/modules/talkinghead.mjs"
+}}
+</script></head>
+<body><div id="avatar"></div>
+<script type="module">
+import { TalkingHead } from "talkinghead";
+const head = new TalkingHead(document.getElementById('avatar'), {
+  ttsEndpoint: "https://eu-texttospeech.googleapis.com/v1beta1/text:synthesize",
+  cameraView: "upper",
+  avatarMood: "happy",
+  lipsyncLang: "en",
+  modelPixelRatio: Math.min(window.devicePixelRatio, 2)
+});
+window.head = head;
+const DEFAULT_AVATAR = "https://models.readyplayer.me/64bfa15f0e72c63d7c3934a6.glb?morphTargets=ARKit,Oculus+Visemes,mouthOpen,mouthSmile,eyesClosed,eyesLookUp,eyesLookDown&textureSizeLimit=1024&textureFormat=png";
+async function load(url){
+  try { await head.showAvatar({ url: url || DEFAULT_AVATAR, body: 'F', avatarMood: 'happy', lipsyncLang: 'en' }); }
+  catch(e){ console.error(e); }
+}
+load(new URLSearchParams(location.search).get('avatar'));
+window.avatarSpeak = (text) => { try { head.speakText(text); } catch(e){} };
+window.avatarGesture = (name) => { try { head.playGesture(name); } catch(e){} };
+window.avatarMood = (mood) => { try { head.setMood(mood); } catch(e){} };
+window.avatarLoad = (url) => load(url);
+document.addEventListener('mousemove', (e)=>{
+  try { head.lookAt(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight*2-1)); } catch(err){}
+});
+</script></body></html>

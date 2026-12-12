@@ -10,6 +10,7 @@ datas = []
 # already embedded as config/jarvis.ico).
 for folder in (
     "assets/icons",
+    "assets/avatar3d",
     "assets/vendor",
     "dashboard",
     "actions",
@@ -42,6 +43,7 @@ datas.extend([
     (str(root / "core" / "promt.txt"), "core"),
     (str(root / "pyproject.toml"), "."),
     (str(root / "config" / "jarvis.ico"), "config"),
+    (str(root / "gui" / "avatar3d_window.py"), "gui"),
 ])
 
 def runtime_submodules(package):
