@@ -1,0 +1,77 @@
+# ── Jarvis v2 — what never belongs in the repository ──────────────────────────
+# Everything listed here is created by the app on first run. A fresh clone with
+# none of it present boots straight to the setup screen, which is the intended
+# first experience — so nothing here needs to be committed, and some of it must
+# never be.
+
+# ── Secrets. Committing any of these publishes them. ──────────────────────────
+/config/api_keys.json
+config/certs/
+reports/
+config/whatsapp_web/
+config/ui_tasks.json
+config/api_keyss_old.json
+config/ui_chat.json
+config/ui_tab_close.png
+config/ui_history.json
+config/ui_reminders.json
+memory/pomodoro_state.json
+cache/
+holo_desk/
+tasks/
+!core/tasks/
+!core/tasks/coordinator.py
+cloud_state/
+databases/
+
+codex-promt.md
+
+**/token*.json
+**/client_secret*.json
+*credentials*.json
+.env
+.env.*
+ui_old.py
+ui.py.bak
+dev.py
+# ── Personal data the assistant accumulates about you ─────────────────────────
+memory/long_term.json
+memory/water_state.json
+memory/*.db
+example_ui.py
+
+# ── Python build noise ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# ── Virtual environments ──────────────────────────────────────────────────────
+.venv/
+.venv_kali/
+venv/
+env/
+ENV/
+
+# ── Editors and operating systems ─────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Runtime output ────────────────────────────────────────────────────────────
+*.lock
+*.log
+logs/
+downloads/
+screenshots/
+DIAMOND HILLS/
+
+# Local credentials
+api_key.json
