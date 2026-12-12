@@ -716,7 +716,7 @@ def _to_openai_messages(contents, config) -> tuple[list[dict], Optional[float]]:
     return messages, temperature
 
 
-def _provider_call(model: str, contents, config, timeout_ms: int):
+def _provider_call(model: str, contents, config, timeout_ms: int, extra_body=None):
     """One generation through a configured provider. Raises like every other
     rung, so the loop's error classification applies to it unchanged."""
     from memory.config_manager import get_provider_config
@@ -730,6 +730,8 @@ def _provider_call(model: str, contents, config, timeout_ms: int):
 
     llm = registry.build(pid, cfg)
     messages, temperature = _to_openai_messages(contents, config)
+    if extra_body and temperature is None and extra_body.get("temperature") is not None:
+        temperature = float(extra_body["temperature"])
     text_out, _calls = llm.complete(
         messages,
         tools=None,
@@ -747,6 +749,8 @@ def call(
     config=None,
     timeout_ms: int = DEFAULT_TIMEOUT_MS,
     key: str = "",
+    vision: bool = False,
+    extra_body: dict | None = None,
 ):
     """Run one generation, walking the ladder until one answers.
 
@@ -761,6 +765,10 @@ def call(
     # is tried first, with the reasoning ladder behind it. So a user's choice is
     # honoured, and a user's choice that is having an outage still degrades to
     # something that answers instead of to nothing.
+    # vision=True (screen_agent): the contents carry pictures and a JSON
+    # config, so the Live rung is dropped and REST vision models answer.
+    # extra_body carries provider thinking settings; Gemini REST ignores
+    # the provider-only keys.
     ladder = _LADDERS.get(tier)
     if ladder is None:
         ladder = (tier,) + tuple(m for m in _LADDERS[SMART] if m != tier)
@@ -797,6 +805,8 @@ def call(
             print("[Gemini] nothing on this ladder can read a recording")
             return None
 
+    if vision:
+        ladder = tuple(m for m in ladder if m != LIVE) or ladder
     cl = None
     tried = [m for m in ladder if not _cooling(m)] or list(ladder)
     for model in tried:
@@ -807,7 +817,9 @@ def call(
                     return reply
                 raise RuntimeError("the Live turn came back empty")
             if model.startswith(PROVIDER_PREFIX):
-                return _provider_call(model, contents, config, timeout_ms)
+                return _provider_call(
+                    model, contents, config, timeout_ms, extra_body=extra_body
+                )
             if cl is None:
                 cl = client(timeout_ms=timeout_ms, key=resolved_key)
             kwargs = {"model": model, "contents": contents}
